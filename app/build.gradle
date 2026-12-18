@@ -501,6 +501,7 @@ nimbus {
             "messaging-fenix.fml.yaml",
             "messaging-evergreen-messages.fml.yaml",
             "../android-components/components/browser/engine-gecko/geckoview.fml.yaml",
+            "../android-components/components/feature/fxsuggest/fxsuggest.fml.yaml",
             "../android-components/components/service/nimbus/messaging.fml.yaml",
     ]
     // The fully qualified class name for the generated features.
