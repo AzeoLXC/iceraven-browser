@@ -409,11 +409,15 @@ class ProjectPlugin : Plugin<Project> {
                 ),
             )
         }
-        project.pluginManager.withPlugin("com.android.base") {
-            project.tasks.withType<JavaCompile>().configureEach {
-                // AGP's generated BuildConfig.java has a dangling doc comment.
-                // https://issuetracker.google.com/issues/567587949
-                options.compilerArgs.add("-Xlint:-dangling-doc-comments")
+        // The dangling-doc-comments lint category only exists on JDK 23+;
+        // older javac rejects the flag instead of ignoring it.
+        if (JavaVersion.current().majorVersion.toInt() >= 23) {
+            project.pluginManager.withPlugin("com.android.base") {
+                project.tasks.withType<JavaCompile>().configureEach {
+                    // AGP's generated BuildConfig.java has a dangling doc comment.
+                    // https://issuetracker.google.com/issues/567587949
+                    options.compilerArgs.add("-Xlint:-dangling-doc-comments")
+                }
             }
         }
     }
