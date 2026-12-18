@@ -6,6 +6,7 @@ package org.mozilla.conventions
 
 import com.charleskorn.kaml.Yaml
 import kotlinx.serialization.Serializable
+import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.provider.Provider
 import java.io.File
@@ -28,7 +29,22 @@ data class GleanIndex(
                 .map { text ->
                     val index = Yaml.default.decodeFromString(serializer(), text)
                     (index.metrics_files + index.ping_files + index.tag_files)
-                        .map { File(topsrcdir, it) }
+                        .map { entry ->
+                            val indexed = File(topsrcdir, entry)
+                            // The index lists monorepo paths; this fork's root is the
+                            // Fenix tree itself, so fall back to the stripped path.
+                            val standalone =
+                                File(topsrcdir, entry.removePrefix("mobile/android/fenix/"))
+                            when {
+                                indexed.isFile -> indexed
+                                standalone.isFile -> standalone
+                                else ->
+                                    throw GradleException(
+                                        "Glean YAML file from glean_index.yaml not found: " +
+                                            "$entry (looked in ${indexed.path} and ${standalone.path})",
+                                    )
+                            }
+                        }
                         .filter { file -> childDirs.none { file.startsWith(it) } }
                         .map { it.path }
                 }
