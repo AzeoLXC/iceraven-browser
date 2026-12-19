@@ -1,164 +1,145 @@
 # Iceraven Browser
 
-Android web browser based on Mozilla Firefox for Android (Fenix), GeckoView, and
-Mozilla Android Components. This repository is the `AzeoLXC/iceraven-browser`
-fork of Iceraven; development happens on the `iceraven` branch.
+Iceraven is an Android web browser based on Mozilla Firefox for Android.
+It keeps the familiar Firefox feel, but opens the door to a wider choice
+of add-ons and a few extra search options that stock Firefox for Android
+doesn't offer.
 
-Iceraven is not an official Mozilla product and is not provided, endorsed,
-vetted, approved, or secured by Mozilla. There are no warranties or guarantees
-of security, updates, or stability.
+This repository is the `AzeoLXC` fork of Iceraven. If you're just here to
+use the browser, grab an APK from
+[Releases](https://github.com/AzeoLXC/iceraven-browser/releases) and skip
+straight to [Download](#download).
 
-## Upstream and version
+> [!NOTE]
+> Iceraven is not an official Mozilla product. It isn't provided,
+> endorsed, or secured by Mozilla, and it comes with no guarantees about
+> security, updates, or stability. Use it because you like it, not
+> because anyone promised you anything.
 
-- Upstream Iceraven: `fork-maintainers/iceraven-browser`, branch `iceraven`.
-  The CI workflow syncs from that repository (see below).
-- `version.txt` currently records the Firefox/Fenix base version as `162.0`.
-  This value changes as upstream syncs land; check the file for the current
-  base version.
-- `android-components` is a Git submodule pointing at the
-  `akliuxingyuan/android-components` fork (see `.gitmodules`), so clone with
-  `--recursive` or initialize submodules before building.
-- The `forkRelease` build type uses application ID
-  `io.github.forkmaintainers.iceraven` (`app/build.gradle`).
+## Why Iceraven?
 
-## Fork changes visible in this repository
+- **More add-ons to choose from.** Iceraven uses its own add-on
+  collection, so the list you can install from is wider than the one in
+  stock Firefox for Android.
+- **Extra search engines.** Brave and Startpage are available as search
+  options, alongside the usual choices.
+- **A calmer home screen.** Recent top sites stay out of your way
+  unless you turn them on.
+- **Current Firefox base.** Builds currently track Firefox `162.0`.
+  The release tag always shows the base version, so check there for the
+  latest.
 
-- A custom AMO add-on collection is configured for the `forkDebug` and
-  `forkRelease` build types in `app/build.gradle`
-  (`AMO_COLLECTION_USER` / `AMO_COLLECTION_NAME`), so the add-on list offered
-  by the browser differs from stock Firefox for Android. Whether a given
-  add-on works depends on the underlying Android Components support.
-- Brave and Startpage search plugins are added to Android Components by
-  `automation/iceraven/patch_android_components.sh` from
-  `automation/iceraven/assets/`.
-- Android Components patches in `automation/iceraven/patches/` adjust the
-  browser toolbar menu button layout (`toolbar.patch`) and make recent
-  (frecent) top sites opt-in via a `showTopRecentSites` flag that defaults to
-  off (`top_sites_no_most_visted_sites.patch`).
-- CI rewrites user-visible strings from "Firefox" to "Iceraven" before
-  compiling (`.github/workflows/build.yml`).
+Not every desktop Firefox add-on will work on Android, and add-on
+availability can change over time. If one you rely on is missing, that's
+usually an add-on support issue rather than a browser bug.
 
-## Repository automation layout
+## Download
 
-- `.github/workflows/build.yml` — the only GitHub Actions workflow in this
-  repository: upstream sync check, `forkRelease` build, APK signing,
-  packaging, and GitHub Release publishing.
-- `automation/iceraven/install-sdk.sh` — installs the Android command-line
-  tools (pinned archive `11076708`) and NDK `30.0.16248370`, accepts SDK
-  licenses, and writes `sdk.dir` to `local.properties`.
-- `automation/iceraven/patch_android_components.sh` — applies the search
-  plugin, path, and patch changes described above to the
-  `android-components` submodule, generates crash reporter sources, and
-  downloads `effective_tld_names.dat` for the Firefox release tag matching
-  `version.txt`. It modifies the submodule working tree and needs network
-  access, `python`, and `wget`.
-- `automation/iceraven/setup_venv.sh` — creates `venv/` and installs
-  `glean_parser~=22.1` into it.
-- `automation/iceraven/assets/` — search plugin XML files and the search
-  engine list copied into Android Components.
-- `automation/iceraven/patches/` — patches applied to Android Components.
-- `automation/iceraven/toolkit/crashreporter/` — generator and inputs for
-  crash reporter annotation sources.
-- `automation/taskcluster/` — a coverage report upload script inherited from
-  upstream; it is not used by the GitHub Actions workflow.
+Grab the latest build from
+[Releases](https://github.com/AzeoLXC/iceraven-browser/releases), then
+pick the APK that matches your device:
 
-## CI and releases
+- **`arm64-v8a`** for most phones and tablets made in the last several
+  years. If you're not sure, this is almost certainly the one you want.
+- **`armeabi-v7a`** for older 32-bit ARM devices.
+- **`x86_64`** for x86_64 Android devices and emulators.
 
-`.github/workflows/build.yml` ("Build & Release Iceraven") is configured to
-run on a weekly schedule (Sundays 00:00 UTC), on manual dispatch, and on
-pushes to the `iceraven` branch that do not only touch the workflow file or
-this README.
+Only download Iceraven from this repository's Releases page. Random APK
+sites are an easy way to end up with something you didn't ask for.
 
-The workflow has two jobs:
+## Install
 
-1. **Upstream & Sync Check** — fetches `fork-maintainers/iceraven-browser`
-   branch `iceraven`. On scheduled runs, if upstream has new commits, it
-   merges them into this repository's `iceraven` branch and pushes the
-   result, without a review step. Push and manual runs always build; scheduled runs build only when
-   upstream changed (or `force_build` is set on a manual run). The release
-   tag is derived as `v<version.txt>-<YYYYMMDD_HHMM>` in the `Asia/Jakarta`
-   timezone.
-2. **Compile & Release APK** — checks out the repository with submodules,
-   sets up Temurin JDK 17, runs `install-sdk.sh`,
-   `patch_android_components.sh`, and `setup_venv.sh`, rewrites branding
-   strings, then compiles with:
+1. Download the APK for your device from Releases.
+2. Open the file. If Android asks, allow installs from the app you're
+   opening it with, like your browser or file manager.
+3. Install it, open Iceraven, and set it as your default browser if
+   you'd like.
+4. Open the add-ons menu and install the extensions you want.
 
-   ```sh
-   ./gradlew app:assembleForkRelease -PversionName=<release_tag> --stacktrace --no-daemon
-   ```
+That's all there is to it. No root, no recovery, no special setup.
 
-   The resulting APKs are signed in a separate step by the third-party
-   `akliuxingyuan/sign-android-release` action using repository secrets, packaged as `Iceraven-<tag>-<abi>.apk` for `arm64-v8a`,
-   `armeabi-v7a`, and `x86_64`, and published as a GitHub Release with the
-   `gh` CLI.
+## Updating
 
-This describes what the workflow is configured to do; it is not a claim that
-any particular run has succeeded or that a release for a given version
-exists. Check the Actions and Releases pages of this repository for actual
-runs and artifacts.
+When a newer release is out, download the new APK for the same
+architecture and install it over the old one. Your data stays put.
 
-## Building locally
+One thing to know: builds from this repository are signed with this
+repository's own key. That means they won't install as an update over
+Firefox, or over Iceraven builds signed with a different key. If Android
+refuses with a signature or package conflict, you'd need to uninstall
+the old app first, which deletes its data, so back up anything you care
+about before you do that.
 
-Prerequisites: Git, JDK 17 (CI uses Temurin 17), Python with `venv`, `wget`,
-`unzip`, `curl`, and network access for the SDK, submodule, Python package,
-and public suffix list downloads.
+Upstream Iceraven is checked weekly, and new builds are published when
+updates land, so it's worth checking the Releases page every so often.
+
+## If something goes wrong
+
+- **"App not installed" or a signature conflict:** you probably have
+  Firefox or another Iceraven build signed with a different key already
+  installed. See the updating notes above before uninstalling anything.
+- **The APK won't install at all:** double-check you picked the right
+  architecture. Most modern phones need `arm64-v8a`.
+- **An add-on is missing or won't install:** it may not be in the
+  Iceraven collection, or it may not support Android yet. Try updating
+  the browser first, then check the add-on's own page.
+- **A site looks broken:** try turning off your add-ons for that site
+  before assuming the browser is at fault. Content blockers break
+  things sometimes; that's the trade-off.
+
+## For developers
+
+<details>
+<summary>Building from source and repository notes</summary>
+
+Development happens on the `iceraven` branch. This fork syncs from
+`fork-maintainers/iceraven-browser` (branch `iceraven`), and
+`version.txt` records the current Firefox/Fenix base version. The
+`android-components` submodule points at the
+`akliuxingyuan/android-components` fork, so clone with `--recursive`.
+The `forkRelease` build type uses application ID
+`io.github.forkmaintainers.iceraven`.
+
+The GitHub Actions workflow (`.github/workflows/build.yml`) checks
+upstream weekly, builds `forkRelease`, signs the APKs with repository
+secrets, and publishes them as a GitHub Release. Pushes that only touch
+the workflow or this README don't trigger a build.
+
+To build locally, you need JDK 17, Python with `venv`, `wget`, `unzip`,
+and `curl`:
 
 ```sh
 git clone --recursive --branch iceraven https://github.com/AzeoLXC/iceraven-browser.git
 cd iceraven-browser
-
-# Install the Android SDK/NDK and point local.properties at it.
-# Honors ANDROID_SDK_ROOT; defaults to ~/android-sdk/android-sdk-linux.
 ./automation/iceraven/install-sdk.sh
-
-# Patch the android-components submodule and fetch build inputs.
 ./automation/iceraven/patch_android_components.sh
-
-# Create the Python venv with glean_parser.
 ./automation/iceraven/setup_venv.sh
-
-# Compile the forkRelease APKs.
-./gradlew app:assembleForkRelease -PversionName="$(cat version.txt)" --stacktrace --no-daemon
+./gradlew app:assembleForkRelease \
+  -PversionName="$(cat version.txt)" --stacktrace --no-daemon
 ```
 
-Notes:
+A few things worth knowing before you start:
 
-- The patch script edits files inside the `android-components` submodule and
-  `gradle/libs.versions.toml`; expect a dirty working tree after running it,
-  and do not commit those generated changes. It is not idempotent: run it
-  once on a clean tree, as CI does.
-- Gradle does not sign `forkRelease` APKs in this repository: the debug
-  signing fallback in `app/build.gradle` is commented out, and CI signs in a
-  separate step with repository secrets. Locally built APKs are unsigned and
-  must be signed with your own key before Android will install them.
-- The workflow reads built APKs from
-  `gradle/build/app/outputs/apk/forkRelease/`, one per ABI split
-  (`armeabi-v7a`, `arm64-v8a`, `x86_64`, per the splits config in
-  `app/build.gradle`).
+- `patch_android_components.sh` edits the `android-components`
+  submodule and `gradle/libs.versions.toml`. Run it once on a clean
+  tree, expect a dirty working tree afterward, and don't commit those
+  generated changes.
+- Locally built `forkRelease` APKs are unsigned. Android won't install
+  them until you sign them with your own key.
+- Built APKs land in `gradle/build/app/outputs/apk/forkRelease/`, one
+  per ABI split: `armeabi-v7a`, `arm64-v8a`, and `x86_64`.
 
-## Installing a release APK
+</details>
 
-If a GitHub Release with APK assets is available on this repository, pick
-the APK matching your device ABI: `arm64-v8a` for most current 64-bit
-phones and tablets, `armeabi-v7a` for older 32-bit ARM devices, and
-`x86_64` for x86_64 Android systems. Installing requires allowing installs
-from the app you open the APK with, as with any sideloaded APK. Because
-release APKs are signed with a key configured in this repository's CI
-secrets, they will not install as an update over Firefox or over Iceraven
-builds signed with a different key.
-
-## License and attribution
+## License and credits
 
 This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
-file, You can obtain one at http://mozilla.org/MPL/2.0/
+file, you can obtain one at https://mozilla.org/MPL/2.0/
 
-The MPL-2.0 header is carried in source files across the tree (template:
-`config/license.template`); there is no top-level `LICENSE` or `NOTICE`
-file in this repository.
-
-Iceraven exists because of the work of the Mozilla community on Firefox for
-Android, GeckoView, and Android Components, and of the upstream Iceraven
-maintainers at `fork-maintainers/iceraven-browser`. Firefox and Mozilla are
-trademarks of the Mozilla Foundation; this fork is not affiliated with or
-endorsed by Mozilla.
+Iceraven exists because of the Mozilla community's work on Firefox for
+Android, GeckoView, and Android Components, and because of the upstream
+Iceraven maintainers at
+[fork-maintainers/iceraven-browser](https://github.com/fork-maintainers/iceraven-browser).
+Firefox and Mozilla are trademarks of the Mozilla Foundation. This fork
+is not affiliated with or endorsed by Mozilla.
