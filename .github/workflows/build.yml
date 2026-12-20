@@ -31,13 +31,16 @@ jobs:
       upstream_sha: ${{ steps.check.outputs.upstream_sha }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: iceraven
           fetch-depth: 0
 
       - name: Check Upstream Changes
         id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_BUILD: ${{ inputs.force_build }}
         run: |
           git remote add upstream https://github.com/fork-maintainers/iceraven-browser.git
           git fetch upstream iceraven
@@ -48,36 +51,47 @@ jobs:
 
           echo "Local SHA:    $LOCAL"
           echo "Upstream SHA: $UPSTREAM"
-          echo "upstream_sha=${UPSTREAM_SHORT}" >> $GITHUB_OUTPUT
-
-          FENIX_VER=$(cat version.txt 2>/dev/null | tr -d '\n\r' || echo "latest")
-          DATE_TAG=$(TZ=Asia/Jakarta date '+%Y%m%d_%H%M')
-          TAG="v${FENIX_VER}-${DATE_TAG}"
-          echo "fenix_version=${FENIX_VER}" >> $GITHUB_OUTPUT
-          echo "release_tag=${TAG}" >> $GITHUB_OUTPUT
+          echo "upstream_sha=${UPSTREAM_SHORT}" >> "$GITHUB_OUTPUT"
 
           SHOULD_BUILD=false
 
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$EVENT_NAME" = "push" ]; then
             SHOULD_BUILD=true
-          elif [ "${{ github.event_name }}" = "push" ]; then
-            SHOULD_BUILD=true
-          elif [ "$LOCAL" != "$UPSTREAM" ]; then
+          elif git merge-base --is-ancestor "$UPSTREAM" HEAD; then
+            echo "Upstream is already merged. Skipping build."
+          else
             echo "New commits detected in upstream. Merging..."
             git config user.name "azeolxc"
             git config user.email "azeolxc@gmail.com"
-            git merge --no-edit upstream/iceraven
+            if ! git merge --no-edit upstream/iceraven; then
+              # This fork replaces upstream CI with build.yml, so upstream
+              # edits to its workflows always conflict as modify/delete.
+              # Keep the deletion; fail on any other conflict.
+              git rm -f --ignore-unmatch .github/workflows/ci.yml .github/workflows/release.yml
+              UNMERGED=$(git diff --name-only --diff-filter=U)
+              if [ -n "$UNMERGED" ]; then
+                echo "Merge conflicts need manual resolution:"
+                echo "$UNMERGED"
+                exit 1
+              fi
+              git commit --no-edit
+            fi
             git push origin iceraven
             SHOULD_BUILD=true
-          else
-            echo "Upstream is already up to date. Skipping build."
           fi
 
-          if [ "${{ inputs.force_build }}" = "true" ]; then
+          if [ "$FORCE_BUILD" = "true" ]; then
             SHOULD_BUILD=true
           fi
 
-          echo "should_build=${SHOULD_BUILD}" >> $GITHUB_OUTPUT
+          # Read the version after any merge so the tag matches the tree
+          # that gets built.
+          FENIX_VER=$(cat version.txt 2>/dev/null | tr -d '\n\r' || echo "latest")
+          DATE_TAG=$(TZ=Asia/Jakarta date '+%Y%m%d_%H%M')
+          TAG="v${FENIX_VER}-${DATE_TAG}"
+          echo "fenix_version=${FENIX_VER}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "should_build=${SHOULD_BUILD}" >> "$GITHUB_OUTPUT"
 
   build:
     name: 2. Compile & Release APK
@@ -86,16 +100,16 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: iceraven
           submodules: 'true'
           fetch-depth: 0
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
+      - name: Setup Java 25
+        uses: actions/setup-java@v6
         with:
-          java-version: '17'
+          java-version: '25'
           distribution: 'temurin'
 
       - name: Setup Android SDK
@@ -110,7 +124,7 @@ jobs:
           sed -i '/<string name="trackers_blocked_panel_categorical_num_trackers_blocked">/s/%s/%1$s/g; /<string name="trackers_blocked_panel_categorical_num_trackers_blocked">/s/%d/%2$d/g' app/src/*/res/values*/*strings.xml
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Compile APK (forkRelease)
         env:
